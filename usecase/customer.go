@@ -1,7 +1,6 @@
 package usecase
 
 import (
-	"fmt"
 	"progas-wms-be/constant"
 	"progas-wms-be/dto"
 	"progas-wms-be/global"
@@ -81,7 +80,7 @@ func (u *customerUsecase) FindById(id string) (*dto.CustomerResponse, global.Err
 }
 
 func generateCustomerCode() string {
-	return fmt.Sprintf("CUST-%s", strings.ToUpper(uuid.New().String()[:8]))
+	return strings.ToUpper(uuid.New().String()[:8])
 }
 
 func (u *customerUsecase) Create(actorUserId string, req *dto.CreateCustomerRequest) global.ErrorResponse {

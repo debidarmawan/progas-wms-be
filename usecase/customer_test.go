@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"strings"
 	"testing"
 
 	"progas-wms-be/dto"
@@ -112,6 +113,9 @@ func TestCustomerUsecaseCreateProfileFields(t *testing.T) {
 			}
 
 			got := customerRepo.created[0]
+			if strings.HasPrefix(got.Code, "CUST-") || len(got.Code) != 8 {
+				t.Fatalf("Create() code = %q, want 8-char code without CUST- prefix", got.Code)
+			}
 			if got.Npwp != req.Npwp || got.PostalCode != req.PostalCode || got.CreditLimit != req.CreditLimit {
 				t.Fatalf("Create() persisted %+v, want npwp/postal_code/credit_limit from request", got)
 			}
