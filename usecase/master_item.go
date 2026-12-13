@@ -256,7 +256,7 @@ func (u *masterItemUsecase) Update(actorUserId, id string, req *dto.UpdateMaster
 			return err
 		}
 	}
-	item.UomId = req.UomId
+	item.UomId = optionalId(req.UomId)
 	item.ItemType = req.ItemType
 	item.ItemKind = kind
 	item.IsSerialized = kind == enum.MasterItemKindCylinder
@@ -443,7 +443,7 @@ func (u *masterItemUsecase) createMasterItemInTx(tx helper.Tx, req *dto.CreateMa
 		GasWeightKg:        req.GasWeightKg,
 		MinStockAlert:      req.MinStockAlert,
 		MaxDaysAtCustomer:  req.MaxDaysAtCustomer,
-		UomId:              req.UomId,
+		UomId:              optionalId(req.UomId),
 		InventoryAccountId: optionalId(req.InventoryAccountId),
 		RevenueAccountId:   optionalId(req.RevenueAccountId),
 		CogsAccountId:      optionalId(req.CogsAccountId),

@@ -17,6 +17,7 @@ type CustomerPOUsecase interface {
 	FindById(id string) (*dto.CustomerPOResponse, global.ErrorResponse)
 	Create(actorUserId string, req *dto.CreateCustomerPORequest) (*dto.CustomerPOResponse, global.ErrorResponse)
 	Confirm(actorUserId, id string) (*dto.CustomerPOResponse, global.ErrorResponse)
+	Cancel(actorUserId, id string) (*dto.CustomerPOResponse, global.ErrorResponse)
 }
 
 type customerPOUsecase struct {
@@ -150,15 +151,23 @@ func (u *customerPOUsecase) Create(actorUserId string, req *dto.CreateCustomerPO
 }
 
 func (u *customerPOUsecase) Confirm(actorUserId, id string) (*dto.CustomerPOResponse, global.ErrorResponse) {
+	return u.transition(actorUserId, id, enum.CustomerPOStatusConfirmed)
+}
+
+func (u *customerPOUsecase) Cancel(actorUserId, id string) (*dto.CustomerPOResponse, global.ErrorResponse) {
+	return u.transition(actorUserId, id, enum.CustomerPOStatusCancelled)
+}
+
+func (u *customerPOUsecase) transition(actorUserId, id string, target enum.CustomerPOStatus) (*dto.CustomerPOResponse, global.ErrorResponse) {
 	po, err := u.poRepo.FindById(id)
 	if err != nil {
 		return nil, err
 	}
 	if po.Status != enum.CustomerPOStatusDraft {
-		return nil, global.BadRequestError("only draft customer PO can be confirmed")
+		return nil, global.BadRequestError("only draft customer PO can be confirmed or cancelled")
 	}
 
-	po.Status = enum.CustomerPOStatusConfirmed
+	po.Status = target
 	tx := u.txManager.New()
 	defer tx.CheckPanic()
 	if err := u.poRepo.Update(tx, po); err != nil {
@@ -170,7 +179,11 @@ func (u *customerPOUsecase) Confirm(actorUserId, id string) (*dto.CustomerPOResp
 		return nil, global.InternalServerError(err)
 	}
 
-	_ = u.auditLogRepo.Log(actorUserId, constant.AuditCustomerPOConfirm, constant.AuditObjectCustomerPO, po.Id, map[string]any{
+	action := constant.AuditCustomerPOConfirm
+	if target == enum.CustomerPOStatusCancelled {
+		action = constant.AuditCustomerPOCancel
+	}
+	_ = u.auditLogRepo.Log(actorUserId, action, constant.AuditObjectCustomerPO, po.Id, map[string]any{
 		"po_number": po.PONumber,
 	})
 	return mapper.ToCustomerPOResponse(po, true), nil

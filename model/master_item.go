@@ -15,7 +15,7 @@ type MasterItem struct {
 	GasWeightKg       float64             `gorm:"type:decimal(6,2)"`
 	MinStockAlert     int                 `gorm:"default:10"`
 	MaxDaysAtCustomer int                 `gorm:"type:int;default:0"`
-	UomId             string              `gorm:"type:varchar(36);index"`
+	UomId             *string             `gorm:"type:varchar(36);index"`
 	Uom               *Uom                `gorm:"foreignKey:UomId"`
 	// CoA mappings — optional today (no auto-posting yet); used when journal posting is wired.
 	// Pointers so "no mapping" is stored as NULL; an empty string would violate the FK.

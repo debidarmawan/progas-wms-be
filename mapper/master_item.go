@@ -19,7 +19,7 @@ func ToMasterItemResponse(item *model.MasterItem, stockQty *int) *dto.MasterItem
 		GasWeightKg:        item.GasWeightKg,
 		MinStockAlert:      item.MinStockAlert,
 		MaxDaysAtCustomer:  item.MaxDaysAtCustomer,
-		UomId:              item.UomId,
+		UomId:              derefString(item.UomId),
 		StockQuantity:      stockQty,
 		InventoryAccountId: derefString(item.InventoryAccountId),
 		RevenueAccountId:   derefString(item.RevenueAccountId),

@@ -27,6 +27,7 @@ const (
 	AuditCustomerPriceDelete    = "CUSTOMER_PRICE_DELETE"
 	AuditCustomerPOCreate       = "CUSTOMER_PO_CREATE"
 	AuditCustomerPOConfirm      = "CUSTOMER_PO_CONFIRM"
+	AuditCustomerPOCancel       = "CUSTOMER_PO_CANCEL"
 	AuditSalesOrderCreate       = "SALES_ORDER_CREATE"
 	AuditSalesOrderConfirm      = "SALES_ORDER_CONFIRM"
 	AuditSalesOrderCancel       = "SALES_ORDER_CANCEL"

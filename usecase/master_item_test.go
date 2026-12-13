@@ -70,6 +70,48 @@ func stringPtr(value string) *string {
 	return &value
 }
 
+// Regression: a blank uom_id was stored as "" and violated fk_master_item_uom,
+// so leaving "Satuan (UOM)" empty surfaced a raw FK error instead of saving.
+func TestMasterItemUsecaseBlankUomStoresNull(t *testing.T) {
+	t.Run("create", func(t *testing.T) {
+		repo := &fakeMasterItemRepo{}
+		usecase := NewMasterItemUsecase(fakeTxManager{}, repo, nil, &fakeSparepartStockRepo{}, &fakeUomRepo{}, nil, fakeAuditLogRepo{})
+
+		err := usecase.Create("actor-id", &dto.CreateMasterItemRequest{Name: "Regulator", SKU: "REG-1", ItemType: "gas", ItemKind: "spare_part"})
+		if err != nil {
+			t.Fatalf("Create() error = %v, want nil", err.Error())
+		}
+		if len(repo.created) != 1 {
+			t.Fatalf("Create() persisted %d items, want 1", len(repo.created))
+		}
+		if repo.created[0].UomId != nil {
+			t.Fatalf("UomId = %q, want nil (NULL)", *repo.created[0].UomId)
+		}
+	})
+
+	t.Run("update", func(t *testing.T) {
+		const uomId = "uom-id"
+		item := &model.MasterItem{
+			BaseModel: model.BaseModel{Id: "item-id"},
+			Name:      "Regulator",
+			SKU:       "REG-1",
+			ItemType:  "gas",
+			ItemKind:  enum.MasterItemKindSparePart,
+			UomId:     stringPtr(uomId),
+		}
+		repo := &fakeMasterItemRepo{byId: map[string]*model.MasterItem{"item-id": item}}
+		usecase := NewMasterItemUsecase(fakeTxManager{}, repo, nil, nil, &fakeUomRepo{}, nil, fakeAuditLogRepo{})
+
+		err := usecase.Update("actor-id", "item-id", &dto.UpdateMasterItemRequest{Name: "Regulator", ItemType: "gas", ItemKind: "spare_part"})
+		if err != nil {
+			t.Fatalf("Update() error = %v, want nil", err.Error())
+		}
+		if repo.updated == nil || repo.updated.UomId != nil {
+			t.Fatalf("UomId = %v, want nil (NULL)", repo.updated.UomId)
+		}
+	})
+}
+
 // fakeSparepartStockRepo records stock rows created for gas/spare-part items.
 type fakeSparepartStockRepo struct {
 	repository.SparepartStockRepository

@@ -251,6 +251,7 @@ func Routes(f *fiber.App, db *gorm.DB) {
 	customerPOWrite := middleware.Authorize(rbacRepo, constant.PermCustomerPOWrite)
 	protected.Post("/sales/customer-pos", customerPOWrite, customerPOHandler.Create)
 	protected.Put("/sales/customer-pos/:id/confirm", customerPOWrite, customerPOHandler.Confirm)
+	protected.Put("/sales/customer-pos/:id/cancel", customerPOWrite, customerPOHandler.Cancel)
 
 	salesOrderRead := middleware.Authorize(rbacRepo, constant.PermSalesOrderRead)
 	protected.Get("/sales/sales-orders", salesOrderRead, salesOrderHandler.FindAll)

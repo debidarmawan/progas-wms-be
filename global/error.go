@@ -91,9 +91,10 @@ func InternalServerError(err error) ErrorResponse {
 	return &errorResponse{
 		StatusCode: fiber.StatusInternalServerError,
 		ErrorCode:  "INTERNAL_SERVER_ERROR",
-		Message:    err.Error(),
-		Detail:     err,
-		Stack:      string(debug.Stack()),
+		// [security] — raw infra errors (SQL, driver) stay in Detail for logs, never in the response.
+		Message: "Terjadi kesalahan pada server. Silakan coba lagi.",
+		Detail:  err,
+		Stack:   string(debug.Stack()),
 	}
 }
 

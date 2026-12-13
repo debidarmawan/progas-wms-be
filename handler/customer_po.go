@@ -58,3 +58,12 @@ func (h *CustomerPOHandler) Confirm(c fiber.Ctx) error {
 	}
 	return global.CreateResponse(res, fiber.StatusOK, c)
 }
+
+func (h *CustomerPOHandler) Cancel(c fiber.Ctx) error {
+	actorUserId, _ := c.Locals("user_id").(string)
+	res, err := h.usecase.Cancel(actorUserId, c.Params("id"))
+	if err != nil {
+		return err.ToResponse(c)
+	}
+	return global.CreateResponse(res, fiber.StatusOK, c)
+}
