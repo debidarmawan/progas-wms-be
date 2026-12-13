@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"errors"
 	"fmt"
 	"progas-wms-be/enum"
 	"progas-wms-be/model"
@@ -99,6 +100,31 @@ func AllowedScanMenus(status enum.CylinderStatus) []string {
 
 func CountsTowardOutstanding(cyl model.Cylinder) bool {
 	return cyl.OwnershipType != enum.OwnershipCustomer
+}
+
+// AllocateSalesOrderDelivery deducts one delivered unit per item id, filling the sales
+// order lines of that item in order (an item may sit on two lines with different
+// Beli Tabung flags). It fails when a DO carries more units than the SO still owes.
+func AllocateSalesOrderDelivery(lines []*model.SalesOrderLine, itemIds []string) error {
+	remainingByItem := make(map[string]int, len(lines))
+	linesByItem := make(map[string][]*model.SalesOrderLine, len(lines))
+	for _, line := range lines {
+		remainingByItem[line.MasterItemId] += line.QtyOrdered - line.QtyDelivered
+		linesByItem[line.MasterItemId] = append(linesByItem[line.MasterItemId], line)
+	}
+	for _, itemId := range itemIds {
+		if remainingByItem[itemId] <= 0 {
+			return errors.New("delivery quantity exceeds sales order remaining quantity")
+		}
+		remainingByItem[itemId]--
+		for _, line := range linesByItem[itemId] {
+			if line.QtyDelivered < line.QtyOrdered {
+				line.QtyDelivered++
+				break
+			}
+		}
+	}
+	return nil
 }
 
 func CountOutstandingDelta(cylinders []model.Cylinder) int {

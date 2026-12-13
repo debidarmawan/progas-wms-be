@@ -7,6 +7,44 @@ import (
 	"testing"
 )
 
+func TestAllocateSalesOrderDelivery(t *testing.T) {
+	t.Run("single line takes deliveries in order", func(t *testing.T) {
+		line := &model.SalesOrderLine{MasterItemId: "item-1", QtyOrdered: 3}
+		if err := AllocateSalesOrderDelivery([]*model.SalesOrderLine{line}, []string{"item-1", "item-1"}); err != nil {
+			t.Fatalf("AllocateSalesOrderDelivery() error = %v, want nil", err)
+		}
+		if line.QtyDelivered != 2 {
+			t.Fatalf("QtyDelivered = %d, want 2", line.QtyDelivered)
+		}
+	})
+
+	t.Run("split lines of one item fill first then second", func(t *testing.T) {
+		buy := &model.SalesOrderLine{MasterItemId: "item-1", QtyOrdered: 2, IsCylinderPurchase: true}
+		rent := &model.SalesOrderLine{MasterItemId: "item-1", QtyOrdered: 2}
+		err := AllocateSalesOrderDelivery([]*model.SalesOrderLine{buy, rent}, []string{"item-1", "item-1", "item-1"})
+		if err != nil {
+			t.Fatalf("AllocateSalesOrderDelivery() error = %v, want nil", err)
+		}
+		if buy.QtyDelivered != 2 || rent.QtyDelivered != 1 {
+			t.Fatalf("delivered = %d/%d, want 2/1", buy.QtyDelivered, rent.QtyDelivered)
+		}
+	})
+
+	t.Run("delivering more than ordered is rejected", func(t *testing.T) {
+		line := &model.SalesOrderLine{MasterItemId: "item-1", QtyOrdered: 1, QtyDelivered: 1}
+		if err := AllocateSalesOrderDelivery([]*model.SalesOrderLine{line}, []string{"item-1"}); err == nil {
+			t.Fatal("AllocateSalesOrderDelivery() error = nil, want over-delivery error")
+		}
+	})
+
+	t.Run("unknown item is rejected", func(t *testing.T) {
+		line := &model.SalesOrderLine{MasterItemId: "item-1", QtyOrdered: 1}
+		if err := AllocateSalesOrderDelivery([]*model.SalesOrderLine{line}, []string{"item-2"}); err == nil {
+			t.Fatal("AllocateSalesOrderDelivery() error = nil, want over-delivery error")
+		}
+	})
+}
+
 func TestCylinderStatuses(t *testing.T) {
 	cylinders := []model.Cylinder{
 		{Status: enum.CylinderStatusReady},

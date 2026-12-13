@@ -16,6 +16,12 @@ import (
 	"github.com/google/uuid"
 )
 
+// salesOrderLineKey identifies a SO line; one item may appear once per Beli Tabung flag.
+type salesOrderLineKey struct {
+	masterItemId       string
+	isCylinderPurchase bool
+}
+
 type SalesOrderUsecase interface {
 	FindAll(query *dto.ListQuery) (*dto.PaginatedResponse[dto.SalesOrderResponse], global.ErrorResponse)
 	FindById(id string) (*dto.SalesOrderResponse, global.ErrorResponse)
@@ -101,18 +107,24 @@ func (u *salesOrderUsecase) Create(actorUserId string, req *dto.CreateSalesOrder
 		return nil, global.BadRequestError("customer is not active")
 	}
 
-	seenItems := make(map[string]struct{}, len(req.Lines))
+	// Same item may appear twice with a different Beli Tabung flag, so the key is item + flag.
+	seenItems := make(map[salesOrderLineKey]struct{}, len(req.Lines))
 	lines := make([]model.SalesOrderLine, 0, len(req.Lines))
 	for _, lineReq := range req.Lines {
-		if _, exists := seenItems[lineReq.MasterItemId]; exists {
-			return nil, global.BadRequestError("sales order cannot contain duplicate master items")
+		key := salesOrderLineKey{masterItemId: lineReq.MasterItemId, isCylinderPurchase: lineReq.IsCylinderPurchase}
+		if _, exists := seenItems[key]; exists {
+			return nil, global.BadRequestError("sales order cannot contain duplicate master items with the same cylinder purchase flag")
 		}
 		item, err := u.masterItemRepo.FindById(lineReq.MasterItemId)
 		if err != nil {
 			return nil, err
 		}
-		seenItems[lineReq.MasterItemId] = struct{}{}
-		lines = append(lines, model.SalesOrderLine{MasterItemId: item.Id, QtyOrdered: lineReq.QtyOrdered})
+		seenItems[key] = struct{}{}
+		lines = append(lines, model.SalesOrderLine{
+			MasterItemId:       item.Id,
+			QtyOrdered:         lineReq.QtyOrdered,
+			IsCylinderPurchase: lineReq.IsCylinderPurchase,
+		})
 	}
 
 	order := &model.SalesOrder{

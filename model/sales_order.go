@@ -20,4 +20,6 @@ type SalesOrderLine struct {
 	MasterItem   MasterItem `gorm:"foreignKey:MasterItemId"`
 	QtyOrdered   int        `gorm:"not null"`
 	QtyDelivered int        `gorm:"not null;default:0"`
+	// IsCylinderPurchase marks a line where the customer also buys the cylinder itself.
+	IsCylinderPurchase bool `gorm:"not null;default:false"`
 }

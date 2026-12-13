@@ -7,17 +7,19 @@ type CreateSalesOrderRequest struct {
 }
 
 type SalesOrderLineRequest struct {
-	MasterItemId string `json:"master_item_id" validate:"required"`
-	QtyOrdered   int    `json:"qty_ordered" validate:"required,min=1"`
+	MasterItemId       string `json:"master_item_id" validate:"required"`
+	QtyOrdered         int    `json:"qty_ordered" validate:"required,min=1"`
+	IsCylinderPurchase bool   `json:"is_cylinder_purchase"`
 }
 
 type SalesOrderLineResponse struct {
-	Id           string `json:"id"`
-	MasterItemId string `json:"master_item_id"`
-	SKU          string `json:"sku"`
-	ItemName     string `json:"item_name"`
-	QtyOrdered   int    `json:"qty_ordered"`
-	QtyDelivered int    `json:"qty_delivered"`
+	Id                 string `json:"id"`
+	MasterItemId       string `json:"master_item_id"`
+	SKU                string `json:"sku"`
+	ItemName           string `json:"item_name"`
+	QtyOrdered         int    `json:"qty_ordered"`
+	QtyDelivered       int    `json:"qty_delivered"`
+	IsCylinderPurchase bool   `json:"is_cylinder_purchase"`
 }
 
 type SalesOrderResponse struct {

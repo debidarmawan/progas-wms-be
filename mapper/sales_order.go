@@ -25,6 +25,7 @@ func ToSalesOrderResponse(order *model.SalesOrder, includeLines bool) *dto.Sales
 			res.Lines = append(res.Lines, dto.SalesOrderLineResponse{
 				Id: line.Id, MasterItemId: line.MasterItemId, SKU: line.MasterItem.SKU,
 				ItemName: line.MasterItem.Name, QtyOrdered: line.QtyOrdered, QtyDelivered: line.QtyDelivered,
+				IsCylinderPurchase: line.IsCylinderPurchase,
 			})
 		}
 	}

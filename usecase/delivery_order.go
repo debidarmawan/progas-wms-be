@@ -133,19 +133,17 @@ func (u *deliveryOrderUsecase) Issue(actorUserId string, req *dto.IssueDeliveryO
 	}
 
 	if salesOrder != nil {
-		remainingByItem := make(map[string]int, len(salesOrder.Lines))
-		lineByItem := make(map[string]*model.SalesOrderLine, len(salesOrder.Lines))
+		lines := make([]*model.SalesOrderLine, 0, len(salesOrder.Lines))
 		for i := range salesOrder.Lines {
-			remainingByItem[salesOrder.Lines[i].MasterItemId] = salesOrder.Lines[i].QtyOrdered - salesOrder.Lines[i].QtyDelivered
-			lineByItem[salesOrder.Lines[i].MasterItemId] = &salesOrder.Lines[i]
+			lines = append(lines, &salesOrder.Lines[i])
 		}
+		itemIds := make([]string, 0, len(cylinders))
 		for _, cylinder := range cylinders {
-			if remainingByItem[cylinder.ItemId] <= 0 {
-				tx.Rollback()
-				return nil, global.BadRequestError("delivery quantity exceeds sales order remaining quantity")
-			}
-			remainingByItem[cylinder.ItemId]--
-			lineByItem[cylinder.ItemId].QtyDelivered++
+			itemIds = append(itemIds, cylinder.ItemId)
+		}
+		if err := helper.AllocateSalesOrderDelivery(lines, itemIds); err != nil {
+			tx.Rollback()
+			return nil, global.BadRequestError(err.Error())
 		}
 	}
 
