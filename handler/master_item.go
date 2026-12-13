@@ -31,6 +31,7 @@ func NewMasterItemHandler(usecase usecase.MasterItemUsecase) *MasterItemHandler 
 //	@Param		sort_by	query		string	false	"Sort field: sku, name, or hna_price"
 //	@Param		sort_order	query		string	false	"Sort direction: asc or desc"
 //	@Param		item_type	query		string	false	"Filter by item type: gas, liquid, or mix"
+//	@Param		item_kind	query		string	false	"Filter by item kind: cylinder, gas, or spare_part"
 //	@Param		gas_type	query		string	false	"Filter by gas type"
 //	@Param		is_serialized	query		bool		false	"Filter by item type: serialized or spare part"
 //	@Success		200		{object}	global.Response[dto.PaginatedMasterItemList]

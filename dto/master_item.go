@@ -4,6 +4,7 @@ type CreateMasterItemRequest struct {
 	Name              string  `json:"name" validate:"required"`
 	SKU               string  `json:"sku" validate:"required"`
 	ItemType          string  `json:"item_type" validate:"required"`
+	ItemKind          string  `json:"item_kind"`
 	GasType           string  `json:"gas_type"`
 	HnaPrice          float64 `json:"hna_price" validate:"gte=0"`
 	IsSerialized      bool    `json:"is_serialized"`
@@ -25,6 +26,7 @@ type BulkCreateMasterItemRequest struct {
 type UpdateMasterItemRequest struct {
 	Name               string  `json:"name" validate:"required"`
 	ItemType           string  `json:"item_type" validate:"required"`
+	ItemKind           string  `json:"item_kind"`
 	GasType            string  `json:"gas_type"`
 	HnaPrice           float64 `json:"hna_price" validate:"gte=0"`
 	EmptyWeightKg      float64 `json:"empty_weight_kg" validate:"gte=0"`
@@ -42,6 +44,7 @@ type MasterItemResponse struct {
 	Name               string  `json:"name"`
 	SKU                string  `json:"sku"`
 	ItemType           string  `json:"item_type"`
+	ItemKind           string  `json:"item_kind"`
 	GasType            string  `json:"gas_type"`
 	HnaPrice           float64 `json:"hna_price"`
 	IsSerialized       bool    `json:"is_serialized"`
@@ -53,6 +56,11 @@ type MasterItemResponse struct {
 	UomCode            string  `json:"uom_code,omitempty"`
 	UomName            string  `json:"uom_name,omitempty"`
 	StockQuantity      *int    `json:"stock_quantity,omitempty"`
+	StockReady         int     `json:"stock_ready"`
+	StockEmpty         int     `json:"stock_empty"`
+	StockInField       int     `json:"stock_in_field"`
+	StockInProcess     int     `json:"stock_in_process"`
+	StockTotal         int     `json:"stock_total"`
 	InventoryAccountId string  `json:"inventory_account_id,omitempty"`
 	RevenueAccountId   string  `json:"revenue_account_id,omitempty"`
 	CogsAccountId      string  `json:"cogs_account_id,omitempty"`

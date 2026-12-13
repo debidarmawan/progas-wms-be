@@ -11,6 +11,7 @@ import (
 
 type SparepartStockRepository interface {
 	FindByItemId(itemId string) (*model.SparepartStock, global.ErrorResponse)
+	FindByItemIds(itemIds []string) (map[string]int, global.ErrorResponse)
 	FindByItemIdForUpdate(tx helper.Tx, itemId string) (*model.SparepartStock, global.ErrorResponse)
 	FindAllLowStock() ([]model.SparepartStock, global.ErrorResponse)
 	SetQuantity(tx helper.Tx, itemId string, quantity int) global.ErrorResponse
@@ -41,6 +42,21 @@ func (r *sparepartStockRepository) FindByItemId(itemId string) (*model.Sparepart
 		return nil, global.InternalServerError(err)
 	}
 	return &stock, nil
+}
+
+func (r *sparepartStockRepository) FindByItemIds(itemIds []string) (map[string]int, global.ErrorResponse) {
+	quantities := make(map[string]int, len(itemIds))
+	if len(itemIds) == 0 {
+		return quantities, nil
+	}
+	var stocks []model.SparepartStock
+	if err := r.db.Where("item_id IN ?", itemIds).Find(&stocks).Error; err != nil {
+		return nil, global.InternalServerError(err)
+	}
+	for _, stock := range stocks {
+		quantities[stock.ItemId] = stock.Quantity
+	}
+	return quantities, nil
 }
 
 func (r *sparepartStockRepository) FindByItemIdForUpdate(tx helper.Tx, itemId string) (*model.SparepartStock, global.ErrorResponse) {

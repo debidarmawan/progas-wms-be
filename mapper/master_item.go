@@ -11,6 +11,7 @@ func ToMasterItemResponse(item *model.MasterItem, stockQty *int) *dto.MasterItem
 		Name:               item.Name,
 		SKU:                item.SKU,
 		ItemType:           item.ItemType,
+		ItemKind:           string(item.ItemKind),
 		GasType:            item.GasType,
 		HnaPrice:           item.HnaPrice,
 		IsSerialized:       item.IsSerialized,

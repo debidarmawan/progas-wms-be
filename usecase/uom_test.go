@@ -65,10 +65,11 @@ func (f *fakeUomRepo) Delete(tx helper.Tx, id string) global.ErrorResponse {
 type fakeMasterItemRepo struct {
 	usedByUomId int64
 	byId        map[string]*model.MasterItem
+	created     []*model.MasterItem
 	updated     *model.MasterItem
 }
 
-func (f *fakeMasterItemRepo) FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse) {
+func (f *fakeMasterItemRepo) FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType, itemKind string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse) {
 	return nil, 0, nil
 }
 
@@ -88,6 +89,8 @@ func (f *fakeMasterItemRepo) CountByUomId(uomId string) (int64, global.ErrorResp
 }
 
 func (f *fakeMasterItemRepo) Create(tx helper.Tx, item *model.MasterItem) global.ErrorResponse {
+	item.Id = "created-id"
+	f.created = append(f.created, item)
 	return nil
 }
 

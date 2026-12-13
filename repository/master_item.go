@@ -10,7 +10,7 @@ import (
 )
 
 type MasterItemRepository interface {
-	FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse)
+	FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType, itemKind string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse)
 	FindById(id string) (*model.MasterItem, global.ErrorResponse)
 	FindBySKU(sku string) (*model.MasterItem, global.ErrorResponse)
 	CountByUomId(uomId string) (int64, global.ErrorResponse)
@@ -33,7 +33,7 @@ func (r *masterItemRepository) dbFromTx(tx helper.Tx) *gorm.DB {
 	return r.db
 }
 
-func (r *masterItemRepository) FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse) {
+func (r *masterItemRepository) FindAll(page, limit int, search, sortBy, sortOrder, itemType, gasType, itemKind string, isSerialized *bool) ([]model.MasterItem, int64, global.ErrorResponse) {
 	var items []model.MasterItem
 	var total int64
 
@@ -44,6 +44,9 @@ func (r *masterItemRepository) FindAll(page, limit int, search, sortBy, sortOrde
 	}
 	if itemType != "" {
 		query = query.Where("item_type = ?", itemType)
+	}
+	if itemKind != "" {
+		query = query.Where("item_kind = ?", itemKind)
 	}
 	if helper.HasSearch(gasType) {
 		query = query.Where("gas_type LIKE ?", helper.SearchPattern(gasType))

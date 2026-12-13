@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"fmt"
 	"strings"
 
 	"progas-wms-be/constant"
@@ -76,19 +77,51 @@ func (u *masterItemUsecase) FindAll(query *dto.ListQuery) (*dto.PaginatedRespons
 	if itemType != "" && itemType != "gas" && itemType != "liquid" && itemType != "mix" {
 		return nil, global.BadRequestError("item_type must be one of: gas, liquid, mix")
 	}
+	itemKind := strings.ToLower(strings.TrimSpace(query.ItemKind))
+	if itemKind != "" && !enum.MasterItemKind(itemKind).IsValid() {
+		return nil, global.BadRequestError("item_kind must be one of: cylinder, gas, spare_part")
+	}
 
-	items, total, err := u.masterItemRepo.FindAll(page, limit, search, sortBy, sortOrder, itemType, query.GasType, query.IsSerialized)
+	items, total, err := u.masterItemRepo.FindAll(page, limit, search, sortBy, sortOrder, itemType, query.GasType, itemKind, query.IsSerialized)
 	if err != nil {
 		return nil, err
 	}
 	responses := mapper.ToMasterItemResponses(items)
+	itemIds := make([]string, len(items))
+	hasSerialized := false
+	for i := range items {
+		itemIds[i] = items[i].Id
+		hasSerialized = hasSerialized || items[i].IsSerialized
+	}
+
+	var cylinderCounts map[string]map[enum.CylinderStatus]int64
+	if hasSerialized {
+		cylinderCounts, err = u.cylinderRepo.CountByItemIds(itemIds)
+		if err != nil {
+			return nil, err
+		}
+	}
+	stockQuantities, stockErr := u.sparepartStockRepo.FindByItemIds(itemIds)
+	if stockErr != nil {
+		return nil, stockErr
+	}
+
 	for i := range responses {
-		if !items[i].IsSerialized {
-			stock, stockErr := u.sparepartStockRepo.FindByItemId(items[i].Id)
-			if stockErr == nil {
-				qty := stock.Quantity
-				responses[i].StockQuantity = &qty
-			}
+		if items[i].IsSerialized {
+			buckets := helper.SummarizeCylinderStock(cylinderCounts[items[i].Id])
+			responses[i].StockReady = buckets.Ready
+			responses[i].StockEmpty = buckets.Empty
+			responses[i].StockInField = buckets.InField
+			responses[i].StockInProcess = buckets.InProcess
+			responses[i].StockTotal = buckets.Total
+			continue
+		}
+		// Gas and spare part stock is a single sellable quantity.
+		if qty, ok := stockQuantities[items[i].Id]; ok {
+			qtyCopy := qty
+			responses[i].StockQuantity = &qtyCopy
+			responses[i].StockReady = qty
+			responses[i].StockTotal = qty
 		}
 	}
 	return &dto.PaginatedResponse[dto.MasterItemResponse]{
@@ -185,8 +218,30 @@ func (u *masterItemUsecase) Update(actorUserId, id string, req *dto.UpdateMaster
 		return err
 	}
 
-	if item.IsSerialized && req.GasType == "" {
+	wasSerialized := item.IsSerialized
+	kind, kindErr := resolveItemKind(req.ItemKind, item.IsSerialized)
+	if kindErr != nil {
+		return kindErr
+	}
+	// Non-cylinder -> cylinder would leave quantity stock rows without a serialized unit,
+	// so it stays unsupported. Cylinder -> quantity kind is fine while no unit exists yet.
+	if kind == enum.MasterItemKindCylinder && !wasSerialized {
+		return global.BadRequestError("item_kind cannot switch from non-cylinder to cylinder")
+	}
+	if kind != enum.MasterItemKindCylinder && wasSerialized {
+		cylinders, countErr := u.cylinderRepo.CountByItemId(item.Id)
+		if countErr != nil {
+			return countErr
+		}
+		if cylinders > 0 {
+			return global.BadRequestError(fmt.Sprintf("item still has %d registered cylinders; item_kind cannot be changed", cylinders))
+		}
+	}
+	if kind == enum.MasterItemKindCylinder && req.GasType == "" {
 		return global.BadRequestError("gas_type is required for serialized gas items")
+	}
+	if kind == enum.MasterItemKindSparePart && req.GasType != "" {
+		return global.BadRequestError("gas_type is only applicable for cylinder or gas items")
 	}
 
 	item.Name = req.Name
@@ -203,6 +258,8 @@ func (u *masterItemUsecase) Update(actorUserId, id string, req *dto.UpdateMaster
 	}
 	item.UomId = req.UomId
 	item.ItemType = req.ItemType
+	item.ItemKind = kind
+	item.IsSerialized = kind == enum.MasterItemKindCylinder
 	item.GasType = req.GasType
 	item.HnaPrice = req.HnaPrice
 	item.EmptyWeightKg = req.EmptyWeightKg
@@ -220,6 +277,20 @@ func (u *masterItemUsecase) Update(actorUserId, id string, req *dto.UpdateMaster
 	if err = u.masterItemRepo.Update(tx, item); err != nil {
 		tx.Rollback()
 		return err
+	}
+
+	// A converted (former cylinder) item needs a quantity stock row for stock endpoints.
+	if kind != enum.MasterItemKindCylinder && wasSerialized {
+		if _, stockErr := u.sparepartStockRepo.FindByItemId(item.Id); stockErr != nil {
+			if stockErr.GetCode() != fiber.StatusNotFound {
+				tx.Rollback()
+				return stockErr
+			}
+			if err := u.sparepartStockRepo.Create(tx, &model.SparepartStock{ItemId: item.Id}); err != nil {
+				tx.Rollback()
+				return err
+			}
+		}
 	}
 
 	synced := int64(0)
@@ -259,13 +330,17 @@ func (u *masterItemUsecase) validateCreateRequest(req *dto.CreateMasterItemReque
 		return global.BadRequestError("SKU already exists")
 	}
 
-	if req.IsSerialized && req.GasType == "" {
+	kind, kindErr := resolveItemKind(req.ItemKind, req.IsSerialized)
+	if kindErr != nil {
+		return kindErr
+	}
+	if kind == enum.MasterItemKindCylinder && req.GasType == "" {
 		return global.BadRequestError("gas_type is required for serialized gas items")
 	}
-	if !req.IsSerialized && req.GasType != "" {
-		return global.BadRequestError("gas_type is only applicable for serialized gas items")
+	if kind == enum.MasterItemKindSparePart && req.GasType != "" {
+		return global.BadRequestError("gas_type is only applicable for cylinder or gas items")
 	}
-	if !req.IsSerialized && req.MaxDaysAtCustomer != 0 {
+	if kind != enum.MasterItemKindCylinder && req.MaxDaysAtCustomer != 0 {
 		return global.BadRequestError("max_days_at_customer is only applicable for serialized gas items")
 	}
 	if _, err := u.resolveUomId(req.UomId); err != nil {
@@ -286,6 +361,22 @@ func itemAccountMappings(inventoryAccountId, revenueAccountId, cogsAccountId str
 		{constant.ItemAccountRevenue, revenueAccountId},
 		{constant.ItemAccountCogs, cogsAccountId},
 	}
+}
+
+// resolveItemKind treats item_kind as the source of truth; legacy clients that only
+// send is_serialized fall back to cylinder/spare_part.
+func resolveItemKind(kind string, isSerialized bool) (enum.MasterItemKind, global.ErrorResponse) {
+	resolved := enum.MasterItemKind(strings.ToLower(strings.TrimSpace(kind)))
+	if resolved == "" {
+		resolved = enum.MasterItemKindSparePart
+		if isSerialized {
+			resolved = enum.MasterItemKindCylinder
+		}
+	}
+	if !resolved.IsValid() {
+		return "", global.BadRequestError("item_kind must be one of: cylinder, gas, spare_part")
+	}
+	return resolved, nil
 }
 
 // optionalId maps a blank id to nil so optional FK columns are stored as NULL (an
@@ -339,13 +430,15 @@ func (u *masterItemUsecase) resolveUomId(uomId string) (string, global.ErrorResp
 }
 
 func (u *masterItemUsecase) createMasterItemInTx(tx helper.Tx, req *dto.CreateMasterItemRequest) (string, global.ErrorResponse) {
+	kind, _ := resolveItemKind(req.ItemKind, req.IsSerialized) // validated in validateCreateRequest
 	item := &model.MasterItem{
 		Name:               req.Name,
 		SKU:                req.SKU,
 		ItemType:           req.ItemType,
+		ItemKind:           kind,
 		GasType:            req.GasType,
 		HnaPrice:           req.HnaPrice,
-		IsSerialized:       req.IsSerialized,
+		IsSerialized:       kind == enum.MasterItemKindCylinder,
 		EmptyWeightKg:      req.EmptyWeightKg,
 		GasWeightKg:        req.GasWeightKg,
 		MinStockAlert:      req.MinStockAlert,
@@ -360,7 +453,7 @@ func (u *masterItemUsecase) createMasterItemInTx(tx helper.Tx, req *dto.CreateMa
 		return "", err
 	}
 
-	if !req.IsSerialized {
+	if kind != enum.MasterItemKindCylinder {
 		stock := &model.SparepartStock{ItemId: item.Id, Quantity: 0}
 		if err := u.sparepartStockRepo.Create(tx, stock); err != nil {
 			return "", err

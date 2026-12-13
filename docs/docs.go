@@ -2317,6 +2317,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Filter by item kind: cylinder, gas, or spare_part",
+                        "name": "item_kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Filter by gas type",
                         "name": "gas_type",
                         "in": "query"
@@ -4261,6 +4267,9 @@ const docTemplate = `{
                 "is_serialized": {
                     "type": "boolean"
                 },
+                "item_kind": {
+                    "type": "string"
+                },
                 "item_type": {
                     "type": "string"
                 },
@@ -5258,6 +5267,9 @@ const docTemplate = `{
                 "is_serialized": {
                     "type": "boolean"
                 },
+                "item_kind": {
+                    "type": "string"
+                },
                 "item_type": {
                     "type": "string"
                 },
@@ -5276,7 +5288,22 @@ const docTemplate = `{
                 "sku": {
                     "type": "string"
                 },
+                "stock_empty": {
+                    "type": "integer"
+                },
+                "stock_in_field": {
+                    "type": "integer"
+                },
+                "stock_in_process": {
+                    "type": "integer"
+                },
                 "stock_quantity": {
+                    "type": "integer"
+                },
+                "stock_ready": {
+                    "type": "integer"
+                },
+                "stock_total": {
                     "type": "integer"
                 },
                 "uom_code": {
@@ -6138,6 +6165,9 @@ const docTemplate = `{
                 "inventory_account_id": {
                     "type": "string",
                     "maxLength": 36
+                },
+                "item_kind": {
+                    "type": "string"
                 },
                 "item_type": {
                     "type": "string"

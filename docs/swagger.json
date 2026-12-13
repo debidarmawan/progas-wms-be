@@ -2309,6 +2309,12 @@
                     },
                     {
                         "type": "string",
+                        "description": "Filter by item kind: cylinder, gas, or spare_part",
+                        "name": "item_kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Filter by gas type",
                         "name": "gas_type",
                         "in": "query"
@@ -4253,6 +4259,9 @@
                 "is_serialized": {
                     "type": "boolean"
                 },
+                "item_kind": {
+                    "type": "string"
+                },
                 "item_type": {
                     "type": "string"
                 },
@@ -5250,6 +5259,9 @@
                 "is_serialized": {
                     "type": "boolean"
                 },
+                "item_kind": {
+                    "type": "string"
+                },
                 "item_type": {
                     "type": "string"
                 },
@@ -5268,7 +5280,22 @@
                 "sku": {
                     "type": "string"
                 },
+                "stock_empty": {
+                    "type": "integer"
+                },
+                "stock_in_field": {
+                    "type": "integer"
+                },
+                "stock_in_process": {
+                    "type": "integer"
+                },
                 "stock_quantity": {
+                    "type": "integer"
+                },
+                "stock_ready": {
+                    "type": "integer"
+                },
+                "stock_total": {
                     "type": "integer"
                 },
                 "uom_code": {
@@ -6130,6 +6157,9 @@
                 "inventory_account_id": {
                     "type": "string",
                     "maxLength": 36
+                },
+                "item_kind": {
+                    "type": "string"
                 },
                 "item_type": {
                     "type": "string"

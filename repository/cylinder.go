@@ -26,6 +26,8 @@ type CylinderRepository interface {
 	FindByVendorId(vendorId string) ([]model.Cylinder, global.ErrorResponse)
 	CountByVendorIds(vendorIds []string) (map[string]int64, global.ErrorResponse)
 	CountByVendorId(vendorId string) (int64, global.ErrorResponse)
+	CountByItemId(itemId string) (int64, global.ErrorResponse)
+	CountByItemIds(itemIds []string) (map[string]map[enum.CylinderStatus]int64, global.ErrorResponse)
 	Update(tx helper.Tx, cylinder *model.Cylinder) global.ErrorResponse
 	UpdateStatusByIds(tx helper.Tx, ids []string, status enum.CylinderStatus) global.ErrorResponse
 	UpdateLocationByIds(tx helper.Tx, ids []string, locationType enum.CylinderLocationType, locationId *string, locationName string) global.ErrorResponse
@@ -156,6 +158,42 @@ func (r *cylinderRepository) CountByVendorId(vendorId string) (int64, global.Err
 		return 0, global.InternalServerError(err)
 	}
 	return count, nil
+}
+
+func (r *cylinderRepository) CountByItemId(itemId string) (int64, global.ErrorResponse) {
+	var count int64
+	err := r.db.Model(&model.Cylinder{}).Where("item_id = ?", itemId).Count(&count).Error
+	if err != nil {
+		return 0, global.InternalServerError(err)
+	}
+	return count, nil
+}
+
+func (r *cylinderRepository) CountByItemIds(itemIds []string) (map[string]map[enum.CylinderStatus]int64, global.ErrorResponse) {
+	counts := make(map[string]map[enum.CylinderStatus]int64, len(itemIds))
+	if len(itemIds) == 0 {
+		return counts, nil
+	}
+	var rows []struct {
+		ItemId string
+		Status enum.CylinderStatus
+		Total  int64
+	}
+	err := r.db.Model(&model.Cylinder{}).
+		Select("item_id, status, COUNT(*) as total").
+		Where("item_id IN ?", itemIds).
+		Group("item_id, status").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, global.InternalServerError(err)
+	}
+	for _, row := range rows {
+		if counts[row.ItemId] == nil {
+			counts[row.ItemId] = map[enum.CylinderStatus]int64{}
+		}
+		counts[row.ItemId][row.Status] = row.Total
+	}
+	return counts, nil
 }
 
 func (r *cylinderRepository) FindOutstandingGroupedByCustomer() (map[string][]model.Cylinder, global.ErrorResponse) {
