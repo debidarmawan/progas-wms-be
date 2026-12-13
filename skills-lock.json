@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "golang": {
+      "commit": "edef07bc111f56dcb70ed705e8f61bb2e65f8903",
+      "computedHash": "1aa3d7492a4e653b399f165a253f11df78cc917141f1bf369881cb5b1a2a86cd",
+      "skillPath": "SKILL.md",
+      "source": "saisudhir14/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
