@@ -96,20 +96,27 @@ func (u *customerPOUsecase) Create(actorUserId string, req *dto.CreateCustomerPO
 		return nil, parseErr
 	}
 
-	seenItems := make(map[string]struct{}, len(req.Lines))
+	// Same item may appear twice with a different Beli Tabung flag, so dedupe on item + flag.
+	type lineKey struct {
+		masterItemId       string
+		isCylinderPurchase bool
+	}
+	seenItems := make(map[lineKey]struct{}, len(req.Lines))
 	lines := make([]model.CustomerPOLine, 0, len(req.Lines))
 	for _, lineReq := range req.Lines {
-		if _, exists := seenItems[lineReq.MasterItemId]; exists {
-			return nil, global.BadRequestError("customer PO cannot contain duplicate master items")
+		key := lineKey{masterItemId: lineReq.MasterItemId, isCylinderPurchase: lineReq.IsCylinderPurchase}
+		if _, exists := seenItems[key]; exists {
+			return nil, global.BadRequestError("customer PO cannot contain the same master item with the same cylinder purchase flag twice")
 		}
 		item, itemErr := u.masterItemRepo.FindById(lineReq.MasterItemId)
 		if itemErr != nil {
 			return nil, itemErr
 		}
-		seenItems[lineReq.MasterItemId] = struct{}{}
+		seenItems[key] = struct{}{}
 		lines = append(lines, model.CustomerPOLine{
-			MasterItemId: item.Id,
-			Quantity:     lineReq.Quantity,
+			MasterItemId:       item.Id,
+			Quantity:           lineReq.Quantity,
+			IsCylinderPurchase: lineReq.IsCylinderPurchase,
 		})
 	}
 

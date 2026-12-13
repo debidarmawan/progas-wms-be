@@ -24,11 +24,12 @@ func ToCustomerPOResponse(po *model.CustomerPO, includeLines bool) *dto.Customer
 		res.Lines = make([]dto.CustomerPOLineResponse, 0, len(po.Lines))
 		for _, line := range po.Lines {
 			res.Lines = append(res.Lines, dto.CustomerPOLineResponse{
-				Id:           line.Id,
-				MasterItemId: line.MasterItemId,
-				SKU:          line.MasterItem.SKU,
-				ItemName:     line.MasterItem.Name,
-				Quantity:     line.Quantity,
+				Id:                 line.Id,
+				MasterItemId:       line.MasterItemId,
+				SKU:                line.MasterItem.SKU,
+				ItemName:           line.MasterItem.Name,
+				Quantity:           line.Quantity,
+				IsCylinderPurchase: line.IsCylinderPurchase,
 			})
 		}
 	}

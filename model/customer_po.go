@@ -23,4 +23,6 @@ type CustomerPOLine struct {
 	MasterItemId string     `gorm:"not null;type:varchar(36);index"`
 	MasterItem   MasterItem `gorm:"foreignKey:MasterItemId"`
 	Quantity     int        `gorm:"not null"`
+	// IsCylinderPurchase marks a line where the customer also buys the cylinder itself.
+	IsCylinderPurchase bool `gorm:"not null;default:false"`
 }

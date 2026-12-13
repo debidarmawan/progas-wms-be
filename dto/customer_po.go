@@ -10,16 +10,18 @@ type CreateCustomerPORequest struct {
 }
 
 type CustomerPOLineRequest struct {
-	MasterItemId string `json:"master_item_id" validate:"required"`
-	Quantity     int    `json:"quantity" validate:"required,min=1"`
+	MasterItemId       string `json:"master_item_id" validate:"required"`
+	Quantity           int    `json:"quantity" validate:"required,min=1"`
+	IsCylinderPurchase bool   `json:"is_cylinder_purchase"`
 }
 
 type CustomerPOLineResponse struct {
-	Id           string `json:"id"`
-	MasterItemId string `json:"master_item_id"`
-	SKU          string `json:"sku"`
-	ItemName     string `json:"item_name"`
-	Quantity     int    `json:"quantity"`
+	Id                 string `json:"id"`
+	MasterItemId       string `json:"master_item_id"`
+	SKU                string `json:"sku"`
+	ItemName           string `json:"item_name"`
+	Quantity           int    `json:"quantity"`
+	IsCylinderPurchase bool   `json:"is_cylinder_purchase"`
 }
 
 type CustomerPOResponse struct {
