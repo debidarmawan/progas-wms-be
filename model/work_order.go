@@ -4,11 +4,11 @@ import "progas-wms-be/enum"
 
 type WorkOrder struct {
 	BaseModel
-	WONumber    string                `gorm:"not null;type:varchar(50);uniqueIndex"`
-	Title       string                `gorm:"not null;type:varchar(128)"`
-	Description string                `gorm:"type:varchar(500)"`
-	Status      enum.WorkOrderStatus  `gorm:"not null;type:varchar(20)"`
-	Spareparts  []WorkOrderSparepart  `gorm:"foreignKey:WorkOrderId"`
+	WONumber    string               `gorm:"not null;type:varchar(50);uniqueIndex"`
+	Title       string               `gorm:"not null;type:varchar(128)"`
+	Description string               `gorm:"type:varchar(500)"`
+	Status      enum.WorkOrderStatus `gorm:"not null;type:varchar(20)"`
+	Spareparts  []WorkOrderSparepart `gorm:"foreignKey:WorkOrderId"`
 }
 
 type WorkOrderSparepart struct {

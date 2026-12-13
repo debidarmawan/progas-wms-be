@@ -4,14 +4,17 @@ import (
 	"os"
 	"progas-wms-be/constant"
 	docs "progas-wms-be/docs"
+	"progas-wms-be/global"
 	"progas-wms-be/handler"
 	"progas-wms-be/helper"
 	"progas-wms-be/middleware"
 	"progas-wms-be/repository"
 	"progas-wms-be/usecase"
+	"time"
 
 	"github.com/gofiber/contrib/v3/swaggo"
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 	"gorm.io/gorm"
 )
 
@@ -125,7 +128,16 @@ func Routes(f *fiber.App, db *gorm.DB) {
 	reportHandler := handler.NewReportHandler(reportUsecase)
 	inventoryHandler := handler.NewInventoryHandler(inventoryUsecase)
 
-	authHandler.Routes(routerGroup)
+	// Only failed attempts count, so a shared office IP does not lock everyone out.
+	authThrottle := limiter.New(limiter.Config{
+		Max:                    10,
+		Expiration:             time.Minute,
+		SkipSuccessfulRequests: true,
+		LimitReached: func(c fiber.Ctx) error {
+			return global.TooManyRequestsError("too many failed login attempts, try again in a minute").ToResponse(c)
+		},
+	})
+	authHandler.Routes(routerGroup, authThrottle)
 
 	protected := routerGroup.Group("", VerifyAuthToken)
 	protected.Post("/logout", middleware.Authorize(rbacRepo, constant.PermAuthLogout), authHandler.Logout)

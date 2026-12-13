@@ -131,3 +131,13 @@ func UnauthorizedError() ErrorResponse {
 		Data:       nil,
 	}
 }
+
+func TooManyRequestsError(message string) ErrorResponse {
+	return &errorResponse{
+		StatusCode: fiber.StatusTooManyRequests,
+		ErrorCode:  "TOO_MANY_REQUESTS",
+		Message:    message,
+		Detail:     nil,
+		Data:       nil,
+	}
+}

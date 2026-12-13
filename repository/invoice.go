@@ -7,11 +7,13 @@ import (
 	"progas-wms-be/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type InvoiceRepository interface {
 	FindAll(page, limit int, search string) ([]model.Invoice, int64, global.ErrorResponse)
 	FindById(id string) (*model.Invoice, global.ErrorResponse)
+	FindByIdForUpdate(tx helper.Tx, id string) (*model.Invoice, global.ErrorResponse)
 	Create(tx helper.Tx, invoice *model.Invoice) global.ErrorResponse
 	AdjustPaidAmount(tx helper.Tx, invoiceId string, delta float64, status string) global.ErrorResponse
 }
@@ -67,6 +69,21 @@ func (r *invoiceRepository) FindAll(page, limit int, search string) ([]model.Inv
 func (r *invoiceRepository) FindById(id string) (*model.Invoice, global.ErrorResponse) {
 	var invoice model.Invoice
 	err := r.db.Preload("Customer").Preload("DeliveryOrder").Preload("Payments").
+		Where("id = ?", id).First(&invoice).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, global.NotFoundError("Invoice not found")
+		}
+		return nil, global.InternalServerError(err)
+	}
+	return &invoice, nil
+}
+
+// FindByIdForUpdate locks the invoice row for the rest of the transaction so concurrent
+// payments serialize and each one validates against the balance the previous one wrote.
+func (r *invoiceRepository) FindByIdForUpdate(tx helper.Tx, id string) (*model.Invoice, global.ErrorResponse) {
+	var invoice model.Invoice
+	err := r.dbFromTx(tx).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id = ?", id).First(&invoice).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

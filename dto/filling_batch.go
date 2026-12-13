@@ -13,15 +13,15 @@ type FillingBatchDetailResponse struct {
 }
 
 type FillingBatchResponse struct {
-	Id          string                     `json:"id"`
-	BatchNumber string                     `json:"batch_number"`
-	ItemId      string                     `json:"item_id"`
-	ItemName    string                     `json:"item_name"`
-	GasType     string                     `json:"gas_type"`
-	Status      string                     `json:"status"`
-	CylinderQty int                        `json:"cylinder_qty"`
-	Notes       string                     `json:"notes"`
-	CreatedAt   string                     `json:"created_at"`
+	Id          string                       `json:"id"`
+	BatchNumber string                       `json:"batch_number"`
+	ItemId      string                       `json:"item_id"`
+	ItemName    string                       `json:"item_name"`
+	GasType     string                       `json:"gas_type"`
+	Status      string                       `json:"status"`
+	CylinderQty int                          `json:"cylinder_qty"`
+	Notes       string                       `json:"notes"`
+	CreatedAt   string                       `json:"created_at"`
 	Details     []FillingBatchDetailResponse `json:"details,omitempty"`
 }
 

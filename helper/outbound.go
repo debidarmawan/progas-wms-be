@@ -36,6 +36,16 @@ func CanIssueOnDO(status enum.CylinderStatus) bool {
 	return status == enum.CylinderStatusReady
 }
 
+// CylinderStatuses returns the current status of every cylinder, so a batch update can
+// carry them into its WHERE clause and detect a status change that raced the guard.
+func CylinderStatuses(cylinders []model.Cylinder) []enum.CylinderStatus {
+	statuses := make([]enum.CylinderStatus, 0, len(cylinders))
+	for _, cyl := range cylinders {
+		statuses = append(statuses, cyl.Status)
+	}
+	return statuses
+}
+
 func CanDeliverOnExchange(status enum.CylinderStatus) bool {
 	return status == enum.CylinderStatusInTransit
 }

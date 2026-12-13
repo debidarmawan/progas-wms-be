@@ -100,7 +100,7 @@ func (u *fillingBatchUsecase) Submit(actorUserId string, req *dto.SubmitFillingB
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, cylinders, enum.CylinderStatusFilled, constant.LedgerActionFillingBatch, constant.AuditObjectFillingBatch, batch.Id)
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, cylinderIds, enum.CylinderStatusFilled); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, cylinderIds, helper.CylinderStatuses(cylinders), enum.CylinderStatusFilled); err != nil {
 		tx.Rollback()
 		return nil, err
 	}

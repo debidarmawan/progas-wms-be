@@ -49,7 +49,7 @@ type VendorResponse struct {
 
 type VendorDetailResponse struct {
 	VendorResponse
-	CylindersByStatus map[string]int           `json:"cylinders_by_status"`
+	CylindersByStatus map[string]int          `json:"cylinders_by_status"`
 	Cylinders         []VendorCylinderSummary `json:"cylinders"`
 }
 

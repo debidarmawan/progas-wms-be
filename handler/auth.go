@@ -17,9 +17,11 @@ func NewAuthHandler(authUsecase usecase.AuthUseCase) *AuthHandler {
 	return &AuthHandler{authUsecase}
 }
 
-func (h *AuthHandler) Routes(group fiber.Router) {
-	group.Post("/login", h.Login)
-	group.Post("/refresh-token", h.RefreshToken)
+// Routes registers the public auth endpoints. loginGuard throttles failed attempts on both,
+// so a password-guessing loop cannot hammer the credential lookup.
+func (h *AuthHandler) Routes(group fiber.Router, loginGuard fiber.Handler) {
+	group.Post("/login", loginGuard, h.Login)
+	group.Post("/refresh-token", loginGuard, h.RefreshToken)
 }
 
 // Login godoc

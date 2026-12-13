@@ -220,7 +220,7 @@ func (u *deliveryOrderUsecase) Issue(actorUserId string, req *dto.IssueDeliveryO
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, cylinders, enum.CylinderStatusInTransit, constant.LedgerActionDOIssue, constant.AuditObjectDeliveryOrder, order.Id)
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, cylinderIds, enum.CylinderStatusInTransit); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, cylinderIds, helper.CylinderStatuses(cylinders), enum.CylinderStatusInTransit); err != nil {
 		tx.Rollback()
 		return nil, err
 	}

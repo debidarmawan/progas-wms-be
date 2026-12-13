@@ -41,27 +41,34 @@ func NewPaymentUsecase(
 }
 
 func (u *paymentUsecase) Record(actorUserId, invoiceId string, req *dto.RecordPaymentRequest) (*dto.InvoiceResponse, global.ErrorResponse) {
-	invoice, err := u.invoiceRepo.FindById(invoiceId)
-	if err != nil {
-		return nil, err
-	}
-	if invoice.Status == enum.InvoiceStatusPaid || invoice.Status == enum.InvoiceStatusCancelled {
-		return nil, global.BadRequestError("invoice is already paid or cancelled")
-	}
-
-	newPaidAmount := invoice.PaidAmount + req.Amount
-	if newPaidAmount > invoice.TotalAmount {
-		return nil, global.BadRequestError("payment amount exceeds remaining invoice balance")
-	}
-	status := helper.DetermineInvoiceStatus(newPaidAmount, invoice.TotalAmount)
+	amount := helper.RoundMoney(req.Amount)
 
 	tx := u.txManager.New()
 	defer tx.CheckPanic()
 
+	// [BUGFIX] lock the invoice row before reading the balance: two payments landing together
+	// must not both pass the overpay check against the same stale paid_amount.
+	invoice, err := u.invoiceRepo.FindByIdForUpdate(tx, invoiceId)
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	if invoice.Status == enum.InvoiceStatusPaid || invoice.Status == enum.InvoiceStatusCancelled {
+		tx.Rollback()
+		return nil, global.BadRequestError("invoice is already paid or cancelled")
+	}
+	if !helper.CanAcceptPayment(invoice.PaidAmount, invoice.TotalAmount, amount) {
+		tx.Rollback()
+		return nil, global.BadRequestError("payment amount exceeds remaining invoice balance")
+	}
+
+	newPaidAmount := helper.RoundMoney(invoice.PaidAmount + amount)
+	status := helper.DetermineInvoiceStatus(newPaidAmount, invoice.TotalAmount)
+
 	payment := &model.Payment{
 		BaseModel:   model.BaseModel{CreatedBy: actorUserId},
 		InvoiceId:   invoice.Id,
-		Amount:      req.Amount,
+		Amount:      amount,
 		PaidAt:      time.Now(),
 		Method:      req.Method,
 		ReferenceNo: req.ReferenceNo,
@@ -70,11 +77,11 @@ func (u *paymentUsecase) Record(actorUserId, invoiceId string, req *dto.RecordPa
 		tx.Rollback()
 		return nil, err
 	}
-	if err := u.invoiceRepo.AdjustPaidAmount(tx, invoice.Id, req.Amount, string(status)); err != nil {
+	if err := u.invoiceRepo.AdjustPaidAmount(tx, invoice.Id, amount, string(status)); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
-	if err := u.customerRepo.AdjustOutstandingBalance(tx, invoice.CustomerId, -req.Amount); err != nil {
+	if err := u.customerRepo.AdjustOutstandingBalance(tx, invoice.CustomerId, -amount); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
@@ -86,7 +93,7 @@ func (u *paymentUsecase) Record(actorUserId, invoiceId string, req *dto.RecordPa
 
 	_ = u.auditLogRepo.Log(actorUserId, constant.AuditPaymentRecord, constant.AuditObjectPayment, payment.Id, map[string]any{
 		"invoice_id": invoice.Id,
-		"amount":     req.Amount,
+		"amount":     amount,
 	})
 
 	updated, err := u.invoiceRepo.FindById(invoice.Id)

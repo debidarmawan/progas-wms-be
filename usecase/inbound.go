@@ -73,7 +73,7 @@ func (u *inboundUsecase) EmptyReceive(actorUserId string, req *dto.BarcodeListRe
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, toUpdate, enum.CylinderStatusEmpty, constant.LedgerActionEmptyReceive, constant.AuditObjectCylinder, "")
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, enum.CylinderStatusEmpty); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, helper.CylinderStatuses(toUpdate), enum.CylinderStatusEmpty); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func (u *inboundUsecase) PreFillQC(actorUserId string, req *dto.BarcodeListReque
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, toUpdate, enum.CylinderStatusReadyToFill, constant.LedgerActionPreFillQC, constant.AuditObjectCylinder, "")
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, enum.CylinderStatusReadyToFill); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, helper.CylinderStatuses(toUpdate), enum.CylinderStatusReadyToFill); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
@@ -195,7 +195,7 @@ func (u *inboundUsecase) PostFillQC(actorUserId string, req *dto.BarcodeListRequ
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, toUpdate, enum.CylinderStatusReady, constant.LedgerActionPostFillQC, constant.AuditObjectCylinder, "")
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, enum.CylinderStatusReady); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, ids, helper.CylinderStatuses(toUpdate), enum.CylinderStatusReady); err != nil {
 		tx.Rollback()
 		return nil, err
 	}

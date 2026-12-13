@@ -7,10 +7,10 @@ import (
 )
 
 type TurnaroundSample struct {
-	BarcodeSN  string  `json:"barcode_sn"`
-	Days       float64 `json:"days"`
-	StartedAt  string  `json:"started_at"`
-	CompletedAt string `json:"completed_at"`
+	BarcodeSN   string  `json:"barcode_sn"`
+	Days        float64 `json:"days"`
+	StartedAt   string  `json:"started_at"`
+	CompletedAt string  `json:"completed_at"`
 }
 
 func ComputeTurnaroundFromLedger(entries []model.CylinderLedger) []TurnaroundSample {

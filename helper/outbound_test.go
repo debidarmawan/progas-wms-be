@@ -2,9 +2,25 @@ package helper
 
 import (
 	"progas-wms-be/enum"
+	"progas-wms-be/model"
 	"reflect"
 	"testing"
 )
+
+func TestCylinderStatuses(t *testing.T) {
+	cylinders := []model.Cylinder{
+		{Status: enum.CylinderStatusReady},
+		{Status: enum.CylinderStatusInTransit},
+	}
+
+	want := []enum.CylinderStatus{enum.CylinderStatusReady, enum.CylinderStatusInTransit}
+	if got := CylinderStatuses(cylinders); !reflect.DeepEqual(got, want) {
+		t.Errorf("CylinderStatuses() = %v, want %v", got, want)
+	}
+	if got := CylinderStatuses(nil); len(got) != 0 {
+		t.Errorf("CylinderStatuses(nil) = %v, want empty", got)
+	}
+}
 
 func TestCanScanMenu(t *testing.T) {
 	cases := []struct {

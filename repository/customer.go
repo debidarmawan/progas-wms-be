@@ -7,6 +7,7 @@ import (
 	"progas-wms-be/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type CustomerRepository interface {
@@ -69,7 +70,8 @@ func (r *customerRepository) FindById(id string) (*model.Customer, global.ErrorR
 
 func (r *customerRepository) FindByIdForUpdate(tx helper.Tx, id string) (*model.Customer, global.ErrorResponse) {
 	var customer model.Customer
-	if err := r.dbFromTx(tx).Where("id = ?", id).First(&customer).Error; err != nil {
+	if err := r.dbFromTx(tx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ?", id).First(&customer).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, global.NotFoundError("Customer not found")
 		}

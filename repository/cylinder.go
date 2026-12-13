@@ -29,7 +29,7 @@ type CylinderRepository interface {
 	CountByItemId(itemId string) (int64, global.ErrorResponse)
 	CountByItemIds(itemIds []string) (map[string]map[enum.CylinderStatus]int64, global.ErrorResponse)
 	Update(tx helper.Tx, cylinder *model.Cylinder) global.ErrorResponse
-	UpdateStatusByIds(tx helper.Tx, ids []string, status enum.CylinderStatus) global.ErrorResponse
+	UpdateStatusByIds(tx helper.Tx, ids []string, from []enum.CylinderStatus, to enum.CylinderStatus) global.ErrorResponse
 	UpdateLocationByIds(tx helper.Tx, ids []string, locationType enum.CylinderLocationType, locationId *string, locationName string) global.ErrorResponse
 	SetOutstandingSince(tx helper.Tx, ids []string, since time.Time) global.ErrorResponse
 	ClearOutstandingSince(tx helper.Tx, ids []string) global.ErrorResponse
@@ -281,12 +281,35 @@ func (r *cylinderRepository) FindByBarcodes(tx helper.Tx, barcodes []string) ([]
 	return cylinders, nil
 }
 
-func (r *cylinderRepository) UpdateStatusByIds(tx helper.Tx, ids []string, status enum.CylinderStatus) global.ErrorResponse {
+// UpdateStatusByIds moves every cylinder from one of `from` to `to` in one statement. `from`
+// repeats the usecase guard inside the WHERE clause: if a row changed status after it was read,
+// RowsAffected falls short and the caller rolls the whole transaction back.
+func (r *cylinderRepository) UpdateStatusByIds(tx helper.Tx, ids []string, from []enum.CylinderStatus, to enum.CylinderStatus) global.ErrorResponse {
 	if len(ids) == 0 {
 		return nil
 	}
-	if err := r.dbFromTx(tx).Model(&model.Cylinder{}).Where("id IN ?", ids).Update("status", status).Error; err != nil {
-		return global.InternalServerError(err)
+
+	fromValues := make([]string, 0, len(from))
+	seen := make(map[enum.CylinderStatus]struct{}, len(from))
+	for _, status := range from {
+		if _, ok := seen[status]; ok {
+			continue
+		}
+		seen[status] = struct{}{}
+		fromValues = append(fromValues, string(status))
+	}
+
+	query := r.dbFromTx(tx).Model(&model.Cylinder{}).Where("id IN ?", ids)
+	if len(fromValues) > 0 {
+		query = query.Where("status IN ?", fromValues)
+	}
+
+	result := query.Update("status", to)
+	if result.Error != nil {
+		return global.InternalServerError(result.Error)
+	}
+	if result.RowsAffected != int64(len(ids)) {
+		return global.BadRequestError("cylinder status changed while processing, please retry")
 	}
 	return nil
 }

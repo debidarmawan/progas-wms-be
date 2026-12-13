@@ -105,7 +105,7 @@ func (u *exchangeUsecase) Process(actorUserId string, req *dto.ProcessExchangeRe
 	}
 
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, outCylinders, enum.CylinderStatusOutstanding, constant.LedgerActionExchangeOut, constant.AuditObjectCustomer, customer.Id)
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, outIds, enum.CylinderStatusOutstanding); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, outIds, helper.CylinderStatuses(outCylinders), enum.CylinderStatusOutstanding); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func (u *exchangeUsecase) Process(actorUserId string, req *dto.ProcessExchangeRe
 		return nil, err
 	}
 	repository.LogCylinderStatusChanges(u.ledgerRepo, tx, inCylinders, enum.CylinderStatusEmpty, constant.LedgerActionExchangeIn, constant.AuditObjectCustomer, customer.Id)
-	if err := u.cylinderRepo.UpdateStatusByIds(tx, inIds, enum.CylinderStatusEmpty); err != nil {
+	if err := u.cylinderRepo.UpdateStatusByIds(tx, inIds, helper.CylinderStatuses(inCylinders), enum.CylinderStatusEmpty); err != nil {
 		tx.Rollback()
 		return nil, err
 	}
